@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Registro de Atendimentos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    /* Base */
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f2f2;
+      padding: 20px;
+    }
+    h1 { margin-bottom: 20px; }
+
+    /* Abas */
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    .tab-btn {
+      padding: 10px 16px;
+      background: #dcdcdc;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .tab-btn.active { background: #4a6fa5; color: #fff; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Layout */
+    .duas-colunas,
+    .linha-dupla,
+    .filters {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    .duas-colunas > div,
+    .linha-dupla > div {
+      flex: 1;
+      min-width: 220px;
+    }
+    input,
+    textarea,
+    button {
+      width: 100%;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+    }
+    button {
+      cursor: pointer;
+      background: #4a6fa5;
+      color: #fff;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+    .botoes {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .preview-box {
+      background: #fff;
+      padding: 15px;
+      margin-top: 20px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      white-space: pre-wrap;
+    }
+    .filters input { flex: 1; }
+    #historyList { margin-top: 20px; }
+
+    /* Histórico */
+    .history-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      background: #fff;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      border: 1px solid #ccc;
+    }
+    .history-content {
+      flex: 1;
+      min-width: 0;
+      line-height: 1.35;
+    }
+    .btn-del {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: #b00020;
+      cursor: pointer;
+      padding: 0;
+    }
+    .btn-del svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+      pointer-events: none;
+    }
+    .btn-del:hover { background: rgba(176, 0, 32, 0.08); }
+    .btn-del:active { background: rgba(176, 0, 32, 0.16); }
+    .btn-del:focus-visible { outline: 2px solid #4a6fa5; outline-offset: 2px; }
+
+    .status {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #155724;
+      background: #d4edda;
+      padding: 4px 8px;
+      border-radius: 4px;
+      display: none;
+    }
+    .status.error {
+      color: #721c24;
+      background: #f8d7da;
+    }
+
+    /* Switch de modelos */
+    .modelo-switch {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 10px 0 4px 0;
+    }
+    .modelo-switch .label {
+      font-weight: bold;
+      color: #333;
+    }
+    .modelo-btns { display: flex; gap: 8px; }
+    .btn-modelo {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      border: 1px solid #c9d2e3;
+      background: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      color: #4a6fa5;
+    }
+    .btn-modelo.active {
+      background: #4a6fa5;
+      color: #fff;
+      border-color: #4a6fa5;
+    }
+    .btn-modelo svg { width: 24px; height: 24px; }
+    .modelo-titulo {
+      margin: 6px 0 12px 0;
+      font-weight: bold;
+      color: #4a6fa5;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .badge.ocorrencia { background: #e8f0fe; color: #1a53b0; }
+    .badge.visita { background: #e6f4ea; color: #1e6d3e; }
+
+    /* Grids de seções dos formulários */
+    .form-model { display: none; }
+    .form-model.active { display: block; }
+
+    /* Botão Editar no histórico */
+    .btn-edit {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
+      border-radius: 6px;
+      border: none;
+      background: #4a6fa5;
+      color: #fff;
+      cursor: pointer;
+      padding: 0 10px;
+      font-weight: 600;
+    }
+    .btn-edit:hover { filter: brightness(0.95); }
+    .btn-edit:active { filter: brightness(0.9); }
+    .btn-edit:focus-visible { outline: 2px solid #4a6fa5; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <h1>Registro de Atendimentos</h1>
+
+  <!-- Abas -->
+  <div class="tabs" role="tablist" aria-label="Seções">
+    <button class="tab-btn active" data-tab="registro" role="tab" aria-selected="true" aria-controls="registro">Registro</button>
+    <button class="tab-btn" data-tab="historico" role="tab" aria-selected="false" aria-controls="historico">Histórico</button>
+  </div>
+
+  <!-- ABA REGISTRO -->
+  <section id="registro" class="tab-content active" role="tabpanel" aria-labelledby="tab-registro">
+    <!-- Switch de modelos -->
+    <div class="modelo-switch" aria-label="Selecionar modelo de preenchimento">
+      <span class="label">Modelo:</span>
+      <div class="modelo-btns" role="group" aria-label="Modelos">
+        <button type="button" class="btn-modelo active" id="btnModeloOcorrencia" title="Ocorrência" aria-pressed="true" data-model="ocorrencia">
+          <!-- Ícone alerta -->
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 21h22L12 2 1 21Zm12-3h-2v-2h2v2Zm0-4h-2v-4h2v4Z"/></svg>
+        </button>
+        <button type="button" class="btn-modelo" id="btnModeloVisita" title="Visita Técnica" aria-pressed="false" data-model="visita">
+          <!-- Ícone ferramenta -->
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.7 13.35 12 3.65 8.47 7.18l1.41 1.41L12 6.47l7.07 7.07-4.24 4.24-2.12-2.12-1.41 1.41 3.53 3.53 6.36-6.36Zm-12.02-.69-1.41-1.41L2 17.12V20h2.88l4.8-4.8Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="modelo-titulo" id="tituloModelo">Modelo: Ocorrência</div>
+
+    <div class="linha-dupla">
+      <div>
+        <label for="data">Data</label>
+        <input type="text" id="data" readonly />
+      </div>
+      <div>
+        <label for="hora">Hora</label>
+        <input type="text" id="hora" readonly />
+      </div>
+    </div>
+
+    <!-- FORM: Ocorrência -->
+    <div id="formOcorrencia" class="form-model active" role="region" aria-labelledby="btnModeloOcorrencia">
+      <div class="duas-colunas">
+        <div>
+          <label for="nome">Nome</label>
+          <input type="text" id="nome" />
+        </div>
+        <div>
+          <label for="telefone">Telefone</label>
+          <input type="text" id="telefone" />
+        </div>
+      </div>
+
+      <div class="duas-colunas">
+        <div>
+          <label for="empresa">Empresa</label>
+          <input type="text" id="empresa" />
+        </div>
+        <div>
+          <label for="cnpj">CNPJ</label>
+          <input type="text" id="cnpj" />
+        </div>
+      </div>
+
+      <div class="duas-colunas">
+        <div>
+          <label for="problema">Problema</label>
+          <input type="text" id="problema" />
+        </div>
+        <div>
+          <label for="solucao">Solução</label>
+          <input type="text" id="solucao" />
+        </div>
+      </div>
+
+      <label for="obs">Observações</label>
+      <textarea id="obs" rows="3"></textarea>
+    </div>
+
+    <!-- FORM: Visita Técnica -->
+    <div id="formVisita" class="form-model" role="region" aria-labelledby="btnModeloVisita">
+      <div class="duas-colunas">
+        <div>
+          <label for="zona">Nº DA ZONA</label>
+          <input type="text" id="zona" />
+        </div>
+        <div>
+          <label for="ns">NS</label>
+          <input type="text" id="ns" />
+        </div>
+      </div>
+
+      <div>
+        <label for="endereco">ENDEREÇO</label>
+        <input type="text" id="endereco" />
+      </div>
+
+      <div class="duas-colunas">
+        <div>
+          <label for="periodo">PERÍODO</label>
+          <input type="text" id="periodo" placeholder="Ex.: Manhã, Tarde, Noite" />
+        </div>
+        <div>
+          <label for="contato">CONTATO</label>
+          <input type="text" id="contato" />
+        </div>
+      </div>
+
+      <div>
+        <label for="responsavel">Nome do responsável</label>
+        <input type="text" id="responsavel" />
+      </div>
+
+      <label for="observacao">OBSERVAÇÃO</label>
+      <textarea id="observacao" rows="3"></textarea>
+    </div>
+
+    <div class="botoes">
+      <button id="copyBtn">Copiar Registro</button>
+      <button id="saveEditBtn" style="display:none;">Salvar edição</button>
+      <button id="clearBtn">Limpar</button>
+    </div>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <h2>Pré-visualização</h2>
+    <div id="preview" class="preview-box"></div>
+  </section>
+
+  <!-- ABA HISTÓRICO -->
+  <section id="historico" class="tab-content" role="tabpanel" aria-labelledby="tab-historico">
+    <h2>Histórico Completo</h2>
+
+    <div class="filters">
+      <input type="date" id="filtroInicio" />
+      <input type="date" id="filtroFim" />
+      <input type="text" id="filtroCliente" placeholder="Cliente" />
+      <input type="text" id="filtroEmpresa" placeholder="Empresa" />
+      <input type="text" id="filtroTelefone" placeholder="Telefone" />
+      <input type="text" id="filtroCNPJ" placeholder="CNPJ" />
+      <input type="text" id="buscaGeral" placeholder="Busca geral..." />
+    </div>
+
+    <div class="botoes">
+      <button id="btnFiltrar">Aplicar Filtros</button>
+      <button id="btnLimparFiltros">Limpar</button>
+      <button id="btnExportFiltrado" title="Exporta o que está listado abaixo">Exportar TXT (filtrado)</button>
+      <button id="btnExportCompleto" title="Exporta todos os registros salvos">Exportar TXT (completo)</button>
+    </div>
+
+    <div id="historyList"></div>
+  </section>
+
+  <script>
+    // ===== Utilidades =====
+    const normalizarTexto = (txt) =>
+      (txt ?? "")
+        .toString()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "") // remove diacríticos
+        .toLowerCase()
+        .replace(/\s+/g, " ")
+        .trim();
+
+    const soDigitos = (txt) => (txt ?? "").toString().replace(/\D/g, "");
+
+    let currentModel = "ocorrencia"; // 'ocorrencia' | 'visita'
+
+    const gerarChaveRegistro = (obj) => {
+      if (obj.tipo === "visita") {
+        return [
+          "visita",
+          normalizarTexto(obj.data),
+          normalizarTexto(obj.hora),
+          normalizarTexto(obj.zona),
+          normalizarTexto(obj.ns),
+          normalizarTexto(obj.endereco),
+          normalizarTexto(obj.periodo),
+          normalizarTexto(obj.contato),
+          normalizarTexto(obj.responsavel),
+          normalizarTexto(obj.observacao)
+        ].join("\n");
+      }
+      // padrão: ocorrência
+      return [
+        "ocorrencia",
+        normalizarTexto(obj.data),
+        normalizarTexto(obj.hora),
+        normalizarTexto(obj.nome),
+        soDigitos(obj.telefone),
+        normalizarTexto(obj.empresa),
+        soDigitos(obj.cnpj),
+        normalizarTexto(obj.problema),
+        normalizarTexto(obj.solucao),
+        normalizarTexto(obj.obs)
+      ].join("\n");
+    };
+
+    const mostrarStatus = (msg, erro = false) => {
+      const st = document.getElementById("status");
+      if (!st) return;
+      st.textContent = msg;
+      st.classList.toggle("error", !!erro);
+      st.style.display = "inline-block";
+      clearTimeout(mostrarStatus._t);
+      mostrarStatus._t = setTimeout(() => (st.style.display = "none"), 3000);
+    };
+
+    // ===== Edição =====
+    let editingId = null; // null = não está editando; number = id em edição
+
+    function entrarModoEdicao(registro) {
+      // Alterna para aba Registro
+      document.querySelector('.tab-btn[data-tab="registro"]')?.click();
+
+      // Ajusta o modelo conforme o tipo
+      setModelo(registro.tipo === "visita" ? "visita" : "ocorrencia");
+
+      // Preenche campos comuns
+      const dEl = document.getElementById("data"); if (dEl) dEl.value = registro.data || "";
+      const hEl = document.getElementById("hora"); if (hEl) hEl.value = registro.hora || "";
+
+      if (registro.tipo === "visita") {
+        const m = id => document.getElementById(id);
+        if (m("zona")) m("zona").value = registro.zona || "";
+        if (m("ns")) m("ns").value = registro.ns || "";
+        if (m("endereco")) m("endereco").value = registro.endereco || "";
+        if (m("periodo")) m("periodo").value = registro.periodo || "";
+        if (m("contato")) m("contato").value = registro.contato || "";
+        if (m("responsavel")) m("responsavel").value = registro.responsavel || "";
+        if (m("observacao")) m("observacao").value = (registro.observacao || registro.obs || "");
+      } else {
+        const m = id => document.getElementById(id);
+        if (m("nome")) m("nome").value = registro.nome || "";
+        if (m("telefone")) m("telefone").value = registro.telefone || "";
+        if (m("empresa")) m("empresa").value = registro.empresa || "";
+        if (m("cnpj")) m("cnpj").value = registro.cnpj || "";
+        if (m("problema")) m("problema").value = registro.problema || "";
+        if (m("solucao")) m("solucao").value = registro.solucao || "";
+        if (m("obs")) m("obs").value = registro.obs || "";
+      }
+
+      // Ajusta UI
+      editingId = registro.id;
+      const copyBtn = document.getElementById("copyBtn"); if (copyBtn) copyBtn.style.display = "none";
+      const saveEditBtn = document.getElementById("saveEditBtn"); if (saveEditBtn) saveEditBtn.style.display = "inline-block";
+      atualizarPreview();
+      mostrarStatus("Modo de edição ativo. Faça as alterações e clique em 'Salvar edição'.");
+    }
+
+    function sairModoEdicao() {
+      editingId = null;
+      const saveEditBtn = document.getElementById("saveEditBtn"); if (saveEditBtn) saveEditBtn.style.display = "none";
+      const copyBtn = document.getElementById("copyBtn"); if (copyBtn) copyBtn.style.display = "inline-block";
+    }
+
+    // ===== Abas =====
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        document.querySelectorAll(".tab-content").forEach((t) => t.classList.remove("active"));
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        document.getElementById(btn.dataset.tab)?.classList.add("active");
+      });
+    });
+
+    // ===== Modelos (switch) =====
+    function setModelo(m) {
+      currentModel = m;
+      const btnOc = document.getElementById("btnModeloOcorrencia");
+      const btnVi = document.getElementById("btnModeloVisita");
+      const formOc = document.getElementById("formOcorrencia");
+      const formVi = document.getElementById("formVisita");
+
+      btnOc?.classList.toggle("active", m === "ocorrencia");
+      btnOc?.setAttribute("aria-pressed", m === "ocorrencia");
+      btnVi?.classList.toggle("active", m === "visita");
+      btnVi?.setAttribute("aria-pressed", m === "visita");
+      formOc?.classList.toggle("active", m === "ocorrencia");
+      formVi?.classList.toggle("active", m === "visita");
+
+      const titulo = document.getElementById("tituloModelo");
+      if (titulo) titulo.textContent = "Modelo: " + (m === "ocorrencia" ? "Ocorrência" : "Visita Técnica");
+      atualizarPreview();
+    }
+
+    document.getElementById("btnModeloOcorrencia")?.addEventListener("click", () => setModelo("ocorrencia"));
+    document.getElementById("btnModeloVisita")?.addEventListener("click", () => setModelo("visita"));
+
+    // ===== Data/Hora =====
+    function atualizarDataHora() {
+      const d = new Date();
+      const dd = document.getElementById("data");
+      const hh = document.getElementById("hora");
+      if (dd) dd.value = d.toLocaleDateString("pt-BR");
+      if (hh) hh.value = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    }
+    atualizarDataHora();
+
+    // ===== Storage =====
+    let registros = JSON.parse(localStorage.getItem("registros") ?? "[]");
+
+    // Garantir IDs e retrocompatibilidade do tipo
+    (function garantirIntegridade() {
+      let mudou = false;
+      registros.forEach((r, i) => {
+        if (!r.id) { r.id = (r.timestamp ? new Date(r.timestamp).getTime() : Date.now()) + i; mudou = true; }
+        if (!r.tipo) { r.tipo = "ocorrencia"; mudou = true; }
+        if (r.tipo === "visita") {
+          // manter obs em sincronia para buscas gerais
+          if (!("obs" in r)) { r.obs = r.observacao ?? ""; mudou = true; }
+        }
+      });
+      if (mudou) localStorage.setItem("registros", JSON.stringify(registros));
+    })();
+
+    // ===== Pré-visualização =====
+    function montarTextoOcorrencia(obj) {
+      let t = "----------------------------------------\n";
+      t += `Tipo: Ocorrência\n`;
+      t += `Data: ${obj.data ?? ""}\n`;
+      t += `Hora: ${obj.hora ?? ""}\n`;
+      t += `Cliente: ${obj.nome ?? ""}\n`;
+      t += `Telefone: ${obj.telefone ?? ""}\n`;
+      t += `Empresa: ${obj.empresa ?? ""}\n`;
+      t += `CNPJ: ${obj.cnpj ?? ""}\n`;
+      t += `Problema: ${obj.problema ?? ""}\n`;
+      t += `Solução: ${obj.solucao ?? ""}\n`;
+      t += `Observações: ${obj.obs ?? ""}\n`;
+      return t;
+    }
+
+    function montarTextoVisita(obj) {
+      let t = "";
+      t += `Nº DA ZONA: ${obj.zona ?? ""}\n`;
+      t += `NS: ${obj.ns ?? ""}\n`;
+      t += `ENDEREÇO: ${obj.endereco ?? ""}\n`;
+      t += `PERÍODO: ${obj.periodo ?? ""}\n`;
+      t += `CONTATO: ${obj.contato ?? ""}\n`;
+      t += `Nome do responsável: ${obj.responsavel ?? ""}\n`;
+      t += `OBSERVAÇÃO: ${obj.observacao ?? ""}\n`;
+      return t.trimEnd();
+    }
+
+    function montarTextoRegistroCampos(obj) {
+      return obj.tipo === "visita" ? montarTextoVisita(obj) : montarTextoOcorrencia(obj);
+    }
+
+    function atualizarPreview() {
+      const base = {
+        data: document.getElementById("data")?.value,
+        hora: document.getElementById("hora")?.value
+      };
+      let obj;
+      if (currentModel === "visita") {
+        obj = {
+          ...base,
+          tipo: "visita",
+          zona: document.getElementById("zona")?.value,
+          ns: document.getElementById("ns")?.value,
+          endereco: document.getElementById("endereco")?.value,
+          periodo: document.getElementById("periodo")?.value,
+          contato: document.getElementById("contato")?.value,
+          responsavel: document.getElementById("responsavel")?.value,
+          observacao: document.getElementById("observacao")?.value
+        };
+      } else {
+        obj = {
+          ...base,
+          tipo: "ocorrencia",
+          nome: document.getElementById("nome")?.value,
+          telefone: document.getElementById("telefone")?.value,
+          empresa: document.getElementById("empresa")?.value,
+          cnpj: document.getElementById("cnpj")?.value,
+          problema: document.getElementById("problema")?.value,
+          solucao: document.getElementById("solucao")?.value,
+          obs: document.getElementById("obs")?.value
+        };
+      }
+      const prev = document.getElementById("preview");
+      if (prev) prev.textContent = montarTextoRegistroCampos(obj);
+    }
+
+    // Eventos para atualizar preview
+    [
+      "nome","telefone","empresa","cnpj","problema","solucao","obs",
+      "zona","ns","endereco","periodo","contato","responsavel","observacao"
+    ].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("input", atualizarPreview);
+    });
+
+    // ===== Salvar =====
+    function salvarRegistro() {
+      const base = {
+        id: Date.now(),
+        data: document.getElementById("data")?.value,
+        hora: document.getElementById("hora")?.value,
+        timestamp: new Date().toISOString()
+      };
+      let novo;
+      if (currentModel === "visita") {
+        novo = {
+          ...base,
+          tipo: "visita",
+          zona: document.getElementById("zona")?.value,
+          ns: document.getElementById("ns")?.value,
+          endereco: document.getElementById("endereco")?.value,
+          periodo: document.getElementById("periodo")?.value,
+          contato: document.getElementById("contato")?.value,
+          responsavel: document.getElementById("responsavel")?.value,
+          observacao: document.getElementById("observacao")?.value,
+          // campo obs duplicado para compatibilidade de busca
+          obs: document.getElementById("observacao")?.value
+        };
+      } else {
+        novo = {
+          ...base,
+          tipo: "ocorrencia",
+          nome: document.getElementById("nome")?.value,
+          telefone: document.getElementById("telefone")?.value,
+          empresa: document.getElementById("empresa")?.value,
+          cnpj: document.getElementById("cnpj")?.value,
+          problema: document.getElementById("problema")?.value,
+          solucao: document.getElementById("solucao")?.value,
+          obs: document.getElementById("obs")?.value
+        };
+      }
+
+      const chaveNovo = gerarChaveRegistro(novo);
+      const existe = registros.some(r => gerarChaveRegistro(r) === chaveNovo);
+      if (existe) { mostrarStatus("Registro idêntico já existe. Não foi salvo.", true); return false; }
+
+      registros.unshift(novo);
+      localStorage.setItem("registros", JSON.stringify(registros));
+      mostrarStatus("Registro salvo com sucesso!");
+      return true;
+    }
+
+    function coletarDoFormulario() {
+      const base = {
+        data: document.getElementById("data")?.value,
+        hora: document.getElementById("hora")?.value,
+      };
+      if (currentModel === "visita") {
+        return {
+          ...base,
+          tipo: "visita",
+          zona: document.getElementById("zona")?.value,
+          ns: document.getElementById("ns")?.value,
+          endereco: document.getElementById("endereco")?.value,
+          periodo: document.getElementById("periodo")?.value,
+          contato: document.getElementById("contato")?.value,
+          responsavel: document.getElementById("responsavel")?.value,
+          observacao: document.getElementById("observacao")?.value,
+          obs: document.getElementById("observacao")?.value
+        };
+      }
+      return {
+        ...base,
+        tipo: "ocorrencia",
+        nome: document.getElementById("nome")?.value,
+        telefone: document.getElementById("telefone")?.value,
+        empresa: document.getElementById("empresa")?.value,
+        cnpj: document.getElementById("cnpj")?.value,
+        problema: document.getElementById("problema")?.value,
+        solucao: document.getElementById("solucao")?.value,
+        obs: document.getElementById("obs")?.value
+      };
+    }
+
+    // Copiar + Salvar
+    document.getElementById("copyBtn")?.addEventListener("click", async () => {
+      atualizarPreview();
+      const txt = document.getElementById("preview")?.textContent ?? "";
+      try {
+        await navigator.clipboard.writeText(txt);
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      if (salvarRegistro()) carregarHistorico();
+    });
+
+    // Salvar edição (se estiver editando)
+    document.getElementById("saveEditBtn")?.addEventListener("click", () => {
+      if (editingId == null) return;
+      const atualizado = { ...coletarDoFormulario(), id: editingId, timestamp: new Date().toISOString(), updatedAt: new Date().toISOString() };
+      // substitui o registro
+      registros = registros.map(r => r.id === editingId ? atualizado : r);
+      localStorage.setItem("registros", JSON.stringify(registros));
+      mostrarStatus("Edição salva com sucesso!");
+      carregarHistorico();
+      sairModoEdicao();
+    });
+
+    // Limpar
+    function limparFormularioAtual() {
+      if (currentModel === "visita") {
+        ["zona","ns","endereco","periodo","contato","responsavel","observacao"]
+          .forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+      } else {
+        ["nome","telefone","empresa","cnpj","problema","solucao","obs"]
+          .forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+      }
+    }
+    document.getElementById("clearBtn")?.addEventListener("click", () => {
+      limparFormularioAtual();
+      atualizarPreview();
+      mostrarStatus("Formulário limpo.");
+      if (editingId != null) sairModoEdicao();
+    });
+
+    // ===== Render Histórico =====
+    function carimboEditado(r) {
+      return r.updatedAt ? ` <small style="color:#666;">(editado)</small>` : "";
+    }
+
+    function renderOcorrencia(r) {
+      return `
+<span class="badge ocorrencia">Ocorrência</span><br>
+<b>${r.data} ${r.hora}</b>${carimboEditado(r)}<br>
+<b>Cliente:</b> ${r.nome ?? "-"}<br>
+<b>Telefone:</b> ${r.telefone ?? "-"}<br>
+<b>Empresa:</b> ${r.empresa ?? "-"}<br>
+<b>CNPJ:</b> ${r.cnpj ?? "-"}<br>
+<b>Problema:</b> ${r.problema ?? "-"}<br>
+<b>Solução:</b> ${r.solucao ?? "-"}<br>
+<b>Obs:</b> ${r.obs ?? "-"}
+`;
+    }
+
+    function renderVisita(r) {
+      return `
+<span class="badge visita">Visita Técnica</span><br>
+<b>${r.data} ${r.hora}</b>${carimboEditado(r)}<br>
+<b>Nº DA ZONA:</b> ${r.zona ?? "-"}<br>
+<b>NS:</b> ${r.ns ?? "-"}<br>
+<b>ENDEREÇO:</b> ${r.endereco ?? "-"}<br>
+<b>PERÍODO:</b> ${r.periodo ?? "-"}<br>
+<b>CONTATO:</b> ${r.contato ?? "-"}<br>
+<b>Nome do responsável:</b> ${r.responsavel ?? "-"}<br>
+<b>OBSERVAÇÃO:</b> ${r.observacao ?? r.obs ?? "-"}
+`;
+    }
+
+    function carregarHistorico(lista = registros) {
+      const container = document.getElementById("historyList");
+      if (!container) return;
+      container.innerHTML = "";
+      const ordenada = [...lista].sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
+      if (ordenada.length === 0) {
+        container.innerHTML = '<div class="history-item"><div class="history-content">Nenhum registro encontrado.</div></div>';
+        return;
+      }
+      ordenada.forEach(r => {
+        const item = document.createElement("div");
+        item.className = "history-item";
+
+        const content = document.createElement("div");
+        content.className = "history-content";
+        content.innerHTML = r.tipo === "visita" ? renderVisita(r) : renderOcorrencia(r);
+
+        const actions = document.createElement("div");
+        actions.style.display = "flex";
+        actions.style.gap = "8px";
+
+        // Botão Editar
+        const edit = document.createElement("button");
+        edit.className = "btn-edit";
+        edit.type = "button";
+        edit.title = "Editar";
+        edit.setAttribute("aria-label", "Editar registro");
+        edit.textContent = "Editar";
+        edit.addEventListener("click", () => {
+          entrarModoEdicao(r);
+        });
+
+        // Botão Excluir
+        const del = document.createElement("button");
+        del.className = "btn-del";
+        del.type = "button";
+        del.title = "Excluir";
+        del.setAttribute("aria-label", "Excluir registro");
+        del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9 3h6a1 1 0 0 1 1 1v1h4v2h-1v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V7H4V5h4V4a1 1 0 0 1 1-1Zm1 2v0h4V5h-4Zm-3 2v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V7H7Zm3 3h2v7h-2v-7Zm4 0h2v7h-2v-7Z"/></svg>';
+        del.addEventListener("click", () => {
+          if (confirm("Excluir este registro?")) {
+            registros = registros.filter(x => x.id !== r.id);
+            localStorage.setItem("registros", JSON.stringify(registros));
+            carregarHistorico();
+            mostrarStatus("Registro excluído.");
+            if (editingId === r.id) sairModoEdicao();
+          }
+        });
+
+        actions.appendChild(edit);
+        actions.appendChild(del);
+        item.appendChild(content);
+        item.appendChild(actions);
+        container.appendChild(item);
+      });
+    }
+
+    // ===== Filtros + Busca =====
+    let ultimoResultadoFiltrado = null;
+
+    function aplicarFiltros() {
+      const ini = document.getElementById("filtroInicio")?.value ? new Date(document.getElementById("filtroInicio").value) : null;
+      const fim = document.getElementById("filtroFim")?.value ? new Date(document.getElementById("filtroFim").value + "T23:59:59") : null;
+      const cliente = normalizarTexto(document.getElementById("filtroCliente")?.value);
+      const empresa = normalizarTexto(document.getElementById("filtroEmpresa")?.value);
+      const tel = soDigitos(document.getElementById("filtroTelefone")?.value);
+      const cnpjF = soDigitos(document.getElementById("filtroCNPJ")?.value);
+      const busca = normalizarTexto(document.getElementById("buscaGeral")?.value);
+
+      const filtrados = registros.filter(r => {
+        const d = new Date(r.timestamp);
+        if (ini && d < ini) return false;
+        if (fim && d > fim) return false;
+
+        // filtros específicos só fazem sentido para Ocorrência
+        if (cliente && !(normalizarTexto(r.nome).includes(cliente))) return false;
+        if (empresa && !(normalizarTexto(r.empresa).includes(empresa))) return false;
+        if (tel && !(soDigitos(r.telefone).includes(tel))) return false;
+        if (cnpjF && !(soDigitos(r.cnpj).includes(cnpjF))) return false;
+
+        if (busca) {
+          const alvoOc = [r.nome, r.empresa, r.telefone, r.cnpj, r.problema, r.solucao, r.obs]
+            .map(v => normalizarTexto(v)).join(" ");
+          const alvoVi = [r.zona, r.ns, r.endereco, r.periodo, r.contato, r.responsavel, r.observacao, r.obs]
+            .map(v => normalizarTexto(v)).join(" ");
+          const alvo = (r.tipo === "visita") ? alvoVi : alvoOc;
+          if (!alvo.includes(busca)) return false;
+        }
+        return true;
+      });
+
+      ultimoResultadoFiltrado = filtrados;
+      carregarHistorico(filtrados);
+    }
+
+    document.getElementById("btnFiltrar")?.addEventListener("click", aplicarFiltros);
+    document.getElementById("btnLimparFiltros")?.addEventListener("click", () => {
+      ["filtroInicio","filtroFim","filtroCliente","filtroEmpresa","filtroTelefone","filtroCNPJ","buscaGeral"]
+        .forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+      ultimoResultadoFiltrado = null;
+      carregarHistorico();
+    });
+
+    // ===== Máscaras (ocorrência) =====
+    const telEl = document.getElementById("telefone");
+    if (telEl) {
+      telEl.addEventListener("input", () => {
+        // não altera o valor digitado; apenas atualiza a pré-visualização
+        atualizarPreview();
+      });
+    }
+
+    const cnpjEl = document.getElementById("cnpj");
+    if (cnpjEl) {
+      cnpjEl.addEventListener("input", () => {
+        let v = cnpjEl.value.replace(/\D/g, "");
+        if (v.length > 14) v = v.slice(0, 14);
+        let out = "";
+        if (v.length > 12) out = `${v.slice(0,2)}.${v.slice(2,5)}.${v.slice(5,8)}/${v.slice(8,12)}-${v.slice(12)}`;
+        else if (v.length > 8) out = `${v.slice(0,2)}.${v.slice(2,5)}.${v.slice(5,8)}/${v.slice(8)}`;
+        else if (v.length > 5) out = `${v.slice(0,2)}.${v.slice(2,5)}.${v.slice(5)}`;
+        else if (v.length > 2) out = `${v.slice(0,2)}.${v.slice(2)}`;
+        else out = v;
+        cnpjEl.value = out;
+        atualizarPreview();
+      });
+    }
+
+    // ===== Exportação TXT =====
+    function exportarComoTXT(lista, nomeArquivo = "historico.txt") {
+      const ordenada = [...lista].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+      const conteudo = ordenada.map(montarTextoRegistroCampos).join("\n");
+      const blob = new Blob([conteudo], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nomeArquivo;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      mostrarStatus("Arquivo TXT gerado para download.");
+    }
+
+    document.getElementById("btnExportFiltrado")?.addEventListener("click", () => {
+      const base = Array.isArray(ultimoResultadoFiltrado) ? ultimoResultadoFiltrado : registros;
+      exportarComoTXT(base, "historico_filtrado.txt");
+    });
+
+    document.getElementById("btnExportCompleto")?.addEventListener("click", () => {
+      exportarComoTXT(registros, "historico_completo.txt");
+    });
+
+    // Inicializar
+    atualizarPreview();
+    carregarHistorico();
+  </script>
+</body>
+</html>
