@@ -38,12 +38,3 @@ Este projeto foi estruturado de forma que permita evolução futura, incluindo:
 👤 Autor
 Desenvolvido por Jhonatan Pires
 Projeto criado com foco em organização, praticidade e possibilidade de crescimento.
-
-Se quiser, eu também posso:
-
-✔️ Ajustar o README para uso corporativo
-✔️ Enxugar para um README mais simples
-✔️ Adaptar para portfólio profissional
-✔️ Criar uma versão em inglês
-
-Só me diga 👍
